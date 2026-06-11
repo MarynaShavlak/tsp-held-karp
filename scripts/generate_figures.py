@@ -1,8 +1,9 @@
-"""Регенерація всіх рисунків README у теку ``images/``.
+"""Регенерація всіх рисунків README у теку ``images/`` (або ``images/en/``).
 
 Запуск із кореня репозиторію::
 
-    python scripts/generate_figures.py
+    python scripts/generate_figures.py        # українські підписи -> images/
+    python scripts/generate_figures.py en     # англійські підписи -> images/en/
 
 Використовує неінтерактивний бекенд matplotlib (``Agg``), тому не потребує
 графічного середовища.
@@ -24,9 +25,16 @@ sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."
 
 from tsp_held_karp import build_distance_matrix  # noqa: E402
 from tsp_held_karp import visualization as viz  # noqa: E402
+from tsp_held_karp.i18n import set_lang  # noqa: E402
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-IMAGES_DIR = os.path.join(HERE, "..", "images")
+
+# Мова підписів з аргументів CLI: без аргументу — uk, з "en" — англійська.
+# Той самий код рисунків; перемикається лише глобальний LANG усередині t().
+LANG = "en" if "en" in sys.argv[1:] else "uk"
+set_lang(LANG)
+IMAGES_DIR = (os.path.join(HERE, "..", "images", "en") if LANG == "en"
+              else os.path.join(HERE, "..", "images"))
 
 DPI = 130
 

@@ -23,6 +23,7 @@ from matplotlib.offsetbox import AnnotationBbox, HPacker, TextArea, VPacker
 
 from .cities import DEMO_CITIES
 from .distance import build_distance_matrix, euclidean
+from .i18n import t
 
 # Демонстраційні дані, на яких побудовані всі рисунки нижче.
 CITIES = DEMO_CITIES
@@ -116,7 +117,7 @@ def _build_best():
                 prev = S - {end}
                 best[(S, end)] = min(
                     ((best[(prev, k)][0] + _dist(k, end), best[(prev, k)][1] + [end])
-                     for k in prev if k != START),
+                     for k in sorted(prev) if k != START),   # sorted: стабільний вибір при нічиїх
                     key=lambda t: t[0])
     return best
 
@@ -273,6 +274,7 @@ TABLES = {
 def draw_level(level):
     """Малює таблицю підзадач для рівня 2–5 і повертає fig."""
     cfg = dict(TABLES[level])
+    cfg["suptitle"] = t(cfg["suptitle"])   # переклад у місці рендера (TABLES — константи модуля)
     kind = cfg.pop("kind")
     pairs = _pairs(cfg.pop("pairs"))
     w, h, extra = cfg.pop("whe"); rows, cols = cfg["grid"]
@@ -293,15 +295,15 @@ def draw_closing(pw=5.6, ph=3.5):
         win = abs(tours[j] - mn) < 1e-9; clr = WIN_G if win else LOSE_R
         ax.set_facecolor(SUB4_BG[sub])
         draw_block_route(ax, closed, label_final=True, scale=0.6, label_fs=8)
-        hdr = [_txt("повний тур через ", fs=11), _txt(j, color=SUB4_FG[sub], weight="bold", fs=11),
+        hdr = [_txt(t("повний тур через "), fs=11), _txt(j, color=SUB4_FG[sub], weight="bold", fs=11),
                _txt(f" = {tours[j]:.2f}", weight="bold", fs=11),
                _txt("  ✓" if win else "", color=WIN_G, weight="bold", fs=11)]
         line = [_txt(f'({"→".join(l5path)}) ', color=clr, fs=11), _pill(L5COORD[(S, j)], SUB4_FG[sub], fs=9.5),
                 _txt(f" + {j}→A = {l5cost:.2f} + {_dist(j, START):.2f} = {tours[j]:.2f}", color=clr, fs=11)]
         _place_title(ax, [_row(hdr), _row(line)])
     return _table(_pairs(5), cell, nrows=2, ncols=2, figsize=(pw * 2, ph * 2 + 3.4),
-                  suptitle=f"Замикання як таблиця — шлях рівня 5 (плашка) + ребро назад у A; "
-                           f"✓ = оптимальний тур (мінімум = {mn:.2f})",
+                  suptitle=t("Замикання як таблиця — шлях рівня 5 (плашка) + ребро назад у A; "
+                             "✓ = оптимальний тур (мінімум = {mn:.2f})").format(mn=mn),
                   sy=0.99, left=0.04, right=0.99, top=0.88, bottom=0.04, hspace=0.42, wspace=0.1)
 
 
@@ -318,14 +320,14 @@ def plot_distance_matrix(cities=CITIES, distance_matrix=None):
     im = ax.imshow(M, cmap="Blues")
     ax.set_xticks(range(len(names))); ax.set_xticklabels(names)
     ax.set_yticks(range(len(names))); ax.set_yticklabels(names)
-    ax.set_xlabel("До міста"); ax.set_ylabel("Від міста")
+    ax.set_xlabel(t("До міста")); ax.set_ylabel(t("Від міста"))
     for i in range(len(names)):
         for j in range(len(names)):
             val = M[i, j]
             color = "white" if val > M.max() * 0.6 else "#0C447C"
             ax.text(j, i, f"{val:.2f}", ha="center", va="center", color=color)
-    ax.set_title("Матриця відстаней між містами")
-    fig.colorbar(im, label="Відстань")
+    ax.set_title(t("Матриця відстаней між містами"))
+    fig.colorbar(im, label=t("Відстань"))
     plt.tight_layout()
     return fig
 
@@ -352,7 +354,7 @@ def plot_cities_graph(cities=CITIES):
         ax.scatter(x, y, s=600, color="#4F86C6", zorder=3, edgecolors="white", linewidths=2)
         ax.text(x, y, name, color="white", ha="center", va="center",
                 fontsize=14, fontweight="bold", zorder=4)
-    ax.set_title("Відстані між усіма парами міст")
+    ax.set_title(t("Відстані між усіма парами міст"))
     ax.set_xlabel("X"); ax.set_ylabel("Y")
     ax.grid(True, alpha=0.3); ax.set_aspect("equal")
     plt.tight_layout()
@@ -378,9 +380,9 @@ def plot_optimal_route(cities=CITIES, route=None, length=None):
         ax.scatter(x, y, s=600, color="#4F86C6", zorder=3, edgecolors="white", linewidths=2)
         ax.text(x, y, name, color="white", ha="center", va="center",
                 fontsize=15, fontweight="bold", zorder=4)
-    title = f'Оптимальний маршрут: {" → ".join(route)}'
+    title = t("Оптимальний маршрут: {route}").format(route=" → ".join(route))
     if length is not None:
-        title += f"\nДовжина ≈ {length:.2f}"
+        title += "\n" + t("Довжина ≈ {length:.2f}").format(length=length)
     ax.set_title(title)
     ax.set_xlabel("X"); ax.set_ylabel("Y")
     ax.grid(True, alpha=0.3); ax.set_aspect("equal")
@@ -393,14 +395,14 @@ def plot_brute_vs_dp():
     fig, (axL, axR) = plt.subplots(1, 2, figsize=(13.5, 5.2))
     for ax in (axL, axR):
         ax.axis("off"); ax.set_xlim(0, 1); ax.set_ylim(0, 1)
-    axL.set_title("Перебір: спільний початок рахується ЗНОВУ", fontsize=12.5, fontweight="bold", color="#B3261E")
+    axL.set_title(t("Перебір: спільний початок рахується ЗНОВУ"), fontsize=12.5, fontweight="bold", color="#B3261E")
     for rt, y in [("A → C → B → D → E → A", 0.80), ("A → C → E → D → B → A", 0.63), ("A → C → D → B → E → A", 0.46)]:
         axL.text(0.05, y, "A → C", fontsize=14, fontweight="bold", color="white", va="center",
                  bbox=dict(boxstyle="round,pad=0.25", fc="#B3261E", ec="none"))
         axL.text(0.27, y, rt[len("A → C"):], fontsize=14, color="#2E2E2B", va="center")
-    axL.text(0.5, 0.16, "Сегмент A→C (і довші спільні початки) у кожному\nз 24 маршрутів сумується наново — зайва робота.",
+    axL.text(0.5, 0.16, t("Сегмент A→C (і довші спільні початки) у кожному\nз 24 маршрутів сумується наново — зайва робота."),
              fontsize=11, ha="center", va="center", color="#555", style="italic")
-    axR.set_title("DP: блок рахується РАЗ → використовується багато", fontsize=12.5, fontweight="bold", color="#1C7A30")
+    axR.set_title(t("DP: блок рахується РАЗ → використовується багато"), fontsize=12.5, fontweight="bold", color="#1C7A30")
     axR.text(0.17, 0.5, "{A, C} → C\n= 2.83", fontsize=12, fontweight="bold", ha="center", va="center",
              bbox=dict(boxstyle="round,pad=0.4", fc="#C8D9F0", ec="#245CA6", lw=2))
     for txt, yy in [("{A, B, C} → B", 0.84), ("{A, C, D} → D", 0.5), ("{A, C, E} → E", 0.16)]:
@@ -408,7 +410,7 @@ def plot_brute_vs_dp():
                      arrowprops=dict(arrowstyle="-|>", color="#245CA6", lw=2))
         axR.text(0.80, yy, txt, fontsize=11, ha="center", va="center",
                  bbox=dict(boxstyle="round,pad=0.3", fc="#EAF1FB", ec="#9DBCE3"))
-    axR.text(0.5, 0.03, "обчислено 1 раз  →  підставлено у 3 комірки рівня 3",
+    axR.text(0.5, 0.03, t("обчислено 1 раз  →  підставлено у 3 комірки рівня 3"),
              fontsize=11, ha="center", color="#1C7A30", fontweight="bold")
     plt.tight_layout()
     return fig
@@ -432,13 +434,13 @@ def plot_block_reuse(cities=CITIES):
     for r in range(2, n + 1):
         blocks = [(S, e) for (S, e) in best if len(S) == r]
         if blocks:
-            levels.append(f"рівень {r}")
+            levels.append(t("рівень {r}").format(r=r))
             per_use.append(min(uses[(S, e)] for (S, e) in blocks))
     fig, ax = plt.subplots(figsize=(6.6, 3.6))
     bars = ax.bar(levels, per_use, color=["#245CA6", "#2C8638", "#C0651A", "#8A4A68"])
     ax.bar_label(bars, fmt="%d×", fontsize=13, fontweight="bold")
-    ax.set_ylabel("використань кожного блоку")
-    ax.set_title("Кожен блок рахується раз, а використовується далі стільки разів")
+    ax.set_ylabel(t("використань кожного блоку"))
+    ax.set_title(t("Кожен блок рахується раз, а використовується далі стільки разів"))
     ax.set_ylim(0, max(per_use) + 0.8); ax.grid(True, axis="y", alpha=0.3)
     plt.tight_layout()
     return fig
@@ -450,12 +452,12 @@ def plot_complexity_growth(max_n=15):
     brute = [factorial(n) for n in ns]
     hk = [n ** 2 * 2 ** n for n in ns]
     fig, ax = plt.subplots(figsize=(8, 5))
-    ax.plot(ns, brute, "o-", label="Повний перебір  O(n!)", color="#E07A5F")
-    ax.plot(ns, hk, "s-", label="Хелда–Карпа  O(n²·2ⁿ)", color="#4F86C6")
+    ax.plot(ns, brute, "o-", label=t("Повний перебір  O(n!)"), color="#E07A5F")
+    ax.plot(ns, hk, "s-", label=t("Хелда–Карпа  O(n²·2ⁿ)"), color="#4F86C6")
     ax.set_yscale("log")
-    ax.set_xlabel("Кількість міст n")
-    ax.set_ylabel("Кількість операцій (лог. шкала)")
-    ax.set_title("Зростання обсягу обчислень")
+    ax.set_xlabel(t("Кількість міст n"))
+    ax.set_ylabel(t("Кількість операцій (лог. шкала)"))
+    ax.set_title(t("Зростання обсягу обчислень"))
     ax.legend(); ax.grid(True, alpha=0.3)
     plt.tight_layout()
     return fig
